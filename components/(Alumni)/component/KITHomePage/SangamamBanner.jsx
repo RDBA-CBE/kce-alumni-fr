@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import qrCodeImg from "../../../../public/images/event/qr_code.jpeg";
 
 const SangamamBanner = () => {
   return (
@@ -38,17 +40,17 @@ const SangamamBanner = () => {
                   <span className="rbt-badge-2" style={{ background: "#bacbe9", fontWeight: "bold" }}>
                     <i className="feather-calendar me-1" />SANGAMAM 2026
                   </span>
-                  
+
                   <span className="rbt-badge-2" style={{ background: "#bacbe9", fontWeight: "bold" }}>
                     <i className="feather-star me-1" /> Grand Alumni Meet
                   </span>
-                  
+
                 </div>
 
                 {/* Meta info */}
                 <div className="row g-4 mb--30 mt--20">
                   <div className="col-sm-6">
-                    <div className="rbt-feature feature-style-2 rbt-radius" style={{background: "linear-gradient(218deg, #192f59 0%, #1e3f7c 100%)", color: "#fff"}}>
+                    <div className="rbt-feature feature-style-2 rbt-radius" style={{ background: "linear-gradient(218deg, #192f59 0%, #1e3f7c 100%)", color: "#fff" }}>
                       <div className="icon" style={{ background: "#fff" }}>
                         <i className="feather-calendar" style={{ color: "#192f59 " }} />
                       </div>
@@ -59,7 +61,7 @@ const SangamamBanner = () => {
                     </div>
                   </div>
                   <div className="col-sm-6">
-                    <div className="rbt-feature feature-style-2 rbt-radius"  style={{background: "linear-gradient(218deg, #192f59 0%, #1e3f7c 100%)", color: "#fff"}}>
+                    <div className="rbt-feature feature-style-2 rbt-radius" style={{ background: "linear-gradient(218deg, #192f59 0%, #1e3f7c 100%)", color: "#fff" }}>
                       <div className="icon" style={{ background: "#fff" }}>
                         <i className="feather-map-pin" style={{ color: "#192f59 " }} />
                       </div>
@@ -74,27 +76,49 @@ const SangamamBanner = () => {
                 {/* Divider */}
                 <hr style={{ borderColor: "var(--color-border)", margin: "0 0 28px" }} />
 
-                {/* Register CTA */}
+                {/* Register CTA & Alumni Showcase */}
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-4">
                   <div>
                     <h5 className="title mb--5">Ready to Join Us?</h5>
-                    <p className="b2 mb--0">Secure your spot at the grand reunion.</p>
-                  </div>
-                  <div className="call-to-btn mt-0">
-                    <Link
-                      href="https://forms.gle/ZT2Q6BSUt6dTn6LK9"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rbt-btn btn-gradient hover-icon-reverse radius-round"
-                    >
-                      <span className="icon-reverse-wrapper">
-                        <span className="btn-text">
-                          <i className="feather-edit me-2" />Register Now
+                    <p className="b2 mb--20">Secure your spot at the grand reunion.</p>
+                    <div className="call-to-btn mt-0">
+                      <Link
+                        href="https://forms.gle/ZT2Q6BSUt6dTn6LK9"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rbt-btn btn-gradient hover-icon-reverse radius-round"
+                      >
+                        <span className="icon-reverse-wrapper">
+                          <span className="btn-text">
+                            <i className="feather-edit me-2" />Register Now
+                          </span>
+                          <span className="btn-icon"><i className="feather-arrow-right" /></span>
+                          <span className="btn-icon"><i className="feather-arrow-right" /></span>
                         </span>
-                        <span className="btn-icon"><i className="feather-arrow-right" /></span>
-                        <span className="btn-icon"><i className="feather-arrow-right" /></span>
-                      </span>
-                    </Link>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Alumni Showcase */}
+                  <div className="text-center">
+                    <h5 className="title mb--15">Alumni Showcase</h5>
+                    <div
+                      className="d-inline-block p-2"
+                      style={{
+                        background: "#fff",
+                        border: "1px solid var(--color-border)",
+                        borderRadius: 12,
+                      }}
+                    >
+                      <Image
+                        src={qrCodeImg}
+                        alt="Alumni Showcase QR Code"
+                        width={140}
+                        height={140}
+                        unoptimized={true}
+                        style={{ display: "block", objectFit: "contain", borderRadius: 8 }}
+                      />
+                    </div>
                   </div>
                 </div>
 
