@@ -77,7 +77,7 @@ const SangamamBanner = () => {
                 <hr style={{ borderColor: "var(--color-border)", margin: "0 0 28px" }} />
 
                 {/* Register CTA & Alumni Showcase */}
-                <div className="d-flex flex-wrap align-items-center justify-content-between gap-4">
+                <div className="d-flex flex-wrap align-items-start justify-content-between gap-4">
                   <div>
                     <h5 className="title mb--5">Ready to Join Us?</h5>
                     <p className="b2 mb--20">Secure your spot at the grand reunion.</p>
