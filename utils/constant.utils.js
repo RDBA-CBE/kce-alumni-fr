@@ -11,6 +11,7 @@ export const menus = {
         { label: "Bangalore Chapter", href: "/bangalore-chapter" },
         { label: "Chennai Chapter", href: "/chennai-chapter" },
         { label: "Coimbatore Chapter", href: "/coimbatore-chapter" },
+        { label: "European Chapter", href: "/european-chapter" },
         { label: "Global Alumni Connect", href: "/global-alumni-connect" },
         { label: "Gulf Chapter", href: "/gulf-chapter" },
         { label: "North America Chapter", href: "/north-america-chapter" },
