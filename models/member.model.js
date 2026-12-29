@@ -2,10 +2,18 @@ import { instance } from "@/utils/axios.utils";
 
 import { modelError } from "@/utils/commonFunction.utils";
 
+const buildMembersQuery = (page, query = {}) => {
+  let url = `page=${page}&pagesize=12&approved=true&is_active=true`;
+  if (query?.is_verified === true || query?.is_verified === false) {
+    url += `&is_verified=${query.is_verified}`;
+  }
+  return url;
+};
+
 const member = {
-  list: (page) => {
+  list: (page, query = {}) => {
     let promise = new Promise((resolve, reject) => {
-      let url = `all_members/?page=${page}&pagesize=10&approved=true&is_active=true&is_verified=true`;
+      let url = `all_members/?${buildMembersQuery(page, query)}`;
       instance()
         .get(url)
         .then((res) => {
@@ -187,9 +195,9 @@ const member = {
     return promise;
   },
 
-  filter: (page, body) => {
+  filter: (page, body, query = {}) => {
     let promise = new Promise((resolve, reject) => {
-      let url = `filter_by/?page=${page}&pagesize=10&approved=true&is_active=true&is_verified=true`;
+      let url = `filter_by/?${buildMembersQuery(page, query)}`;
       instance()
         .post(url, body)
         .then((res) => {

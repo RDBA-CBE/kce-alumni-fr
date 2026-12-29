@@ -91,7 +91,7 @@ const PublishShareMain = () => {
   const memberList = async (page) => {
     try {
       setState({ pageLoading: true });
-      const res = await Models.member.list(page);
+      const res = await Models.member.list(page, { is_verified: true });
       setState({
         memberList: res.results,
         currentPage: page,
@@ -132,7 +132,7 @@ const PublishShareMain = () => {
       setState({ filterLoading: true });
       const body = bodyData();
 
-      const res = await Models.member.filter(page, body);
+      const res = await Models.member.filter(page, body, { is_verified: true });
       console.log("filterData --->", res);
       setState({
         memberList: res.results,
@@ -312,7 +312,7 @@ const PublishShareMain = () => {
 
         return;
       }
-      const res = await Models.member.filter(1, body);
+      const res = await Models.member.filter(1, body, { is_verified: true });
       console.log("filterData --->", res);
       setState({
         memberList: res.results,

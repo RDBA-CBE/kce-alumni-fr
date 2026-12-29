@@ -57,6 +57,7 @@ const MembersLoginMain = () => {
     currenLocationPage: 1,
     hasLocationLoadMore: null,
     loading: true,
+    verified: { value: "all", label: "All member" },
   });
 
   const pathname = usePathname();
@@ -74,6 +75,17 @@ const MembersLoginMain = () => {
     batch();
   }, []);
 
+  const getVerifiedQuery = (verified = state.verified) => {
+    const value = verified?.value ?? verified;
+    if (value === "verified") {
+      return { is_verified: true };
+    }
+    if (value === "unverified") {
+      return { is_verified: false };
+    }
+    return {};
+  };
+
   useEffect(() => {
     const body = bodyData();
     if (!objIsEmpty(body)) {
@@ -83,10 +95,10 @@ const MembersLoginMain = () => {
     }
   }, [debouncedSearch]);
 
-  const memberList = async (page) => {
+  const memberList = async (page, verified = state.verified) => {
     try {
       setState({ pageLoading: true });
-      const res = await Models.member.list(page);
+      const res = await Models.member.list(page, getVerifiedQuery(verified));
       setState({
         memberList: res.results,
         currentPage: page,
@@ -110,7 +122,7 @@ const MembersLoginMain = () => {
       setState({ filterLoading: true });
       const body = bodyData();
 
-      const res = await Models.member.filter(page, body);
+      const res = await Models.member.filter(page, body, getVerifiedQuery());
       console.log("filterData --->", res);
       setState({
         memberList: res.results,
@@ -281,7 +293,12 @@ const MembersLoginMain = () => {
   };
 
   const handlePageChange = (number) => {
-    memberList(number);
+    const body = bodyData();
+    if (!objIsEmpty(body)) {
+      filterData(number);
+    } else {
+      memberList(number);
+    }
     setState({ currentPage: number });
     window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -302,7 +319,7 @@ const MembersLoginMain = () => {
 
         return;
       }
-      const res = await Models.member.filter(1, body);
+      const res = await Models.member.filter(1, body, getVerifiedQuery());
       console.log("filterData --->", res);
       setState({
         memberList: res.results,
@@ -383,8 +400,9 @@ const MembersLoginMain = () => {
         role: "",
         member_type: "",
         search: "",
+        verified: { value: "all", label: "All member" },
       });
-      await memberList(1);
+      await memberList(1, { value: "all", label: "All member" });
     } catch (error) {
       console.log("✌️error --->", error);
     }
@@ -399,6 +417,12 @@ const MembersLoginMain = () => {
     label: item?.label,
     value: item?.name,
   }));
+
+  const verifiedMemberOption = [
+    { value: "all", label: "All member" },
+    { value: "verified", label: "Verified member" },
+    { value: "unverified", label: "Unverified member" },
+  ];
 
   console.log("✌️state.member_type --->", state);
 
@@ -917,6 +941,27 @@ const MembersLoginMain = () => {
                                       />
                                     </a>
                                   </li>
+
+                                  <li className="nav-item" role="presentation">
+                                    <a
+                                      className={`w-100 ${
+                                        pathname === "#" ? "active" : ""
+                                      }`}
+                                      href="#"
+                                    >
+                                      <FormField
+                                        type="loadMoreSelect"
+                                        className="member-dd"
+                                        name="verified"
+                                        placeholder={"Verified Status"}
+                                        value={state.verified}
+                                        onChange={(e) =>
+                                          setState({ verified: e })
+                                        }
+                                        options={verifiedMemberOption}
+                                      />
+                                    </a>
+                                  </li>
                                 </ul>
                               </nav>
 
@@ -1077,6 +1122,7 @@ const MembersLoginMain = () => {
                                       totalPage={state.total}
                                       currentPages={state.currentPage}
                                       next={state.next}
+                                      pageSize={12}
                                     />
                                   </div>
                                 </div>
