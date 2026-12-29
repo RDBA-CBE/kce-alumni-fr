@@ -252,7 +252,6 @@ const PostJobForm = () => {
     const validationRules = {
       job_title: { required: true },
       industry: { required: true },
-      contact_email: { required: true },
       // contact_link: { required: true },
       role: { required: true },
       skills: { required: true },
@@ -261,7 +260,6 @@ const PostJobForm = () => {
       location: { required: true },
       salary_package: { required: true },
       dead_line: { required: true },
-      file: { required: true },
       job_description: { required: true },
       post_type: { required: true },
     };
@@ -308,6 +306,10 @@ const PostJobForm = () => {
         formDataToSend.append("role", formData.role.value);
       } else if (key === "location") {
         formDataToSend.append("location", formData.location.value);
+      } else if (key === "file") {
+        if (formData.file) {
+          formDataToSend.append("file", formData.file);
+        }
       } else {
         formDataToSend.append(key, formData[key]);
       }
@@ -539,7 +541,6 @@ const PostJobForm = () => {
                         value={formData.contact_email}
                         onChange={(e) => handleChange(e)}
                         error={errMsg.contact_email}
-                        required={true}
                       />
                       <span className="focus-border"></span>
                     </div>
@@ -798,7 +799,6 @@ const PostJobForm = () => {
                         className="formdate pt-3"
                         onChange={(e) => handleChange(e)}
                         accept="application/pdf"
-                        required={true}
                       />
                       <p style={{ fontSize: 12, color: "#888", marginTop: 6, marginBottom: 0 }}>
                         <i className="feather-info me-1" style={{ color: "#0091ff" }} />

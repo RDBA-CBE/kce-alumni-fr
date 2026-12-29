@@ -409,7 +409,6 @@ const EditJobForm = () => {
     const validationRules = {
       job_title: { required: true },
       industry: { required: true },
-      contact_email: { required: true },
       // contact_link: { required: true },
       role: { required: true },
       skills: { required: true },
@@ -418,7 +417,6 @@ const EditJobForm = () => {
       location: { required: true },
       salary_package: { required: true },
       dead_line: { required: true },
-      file: { required: true },
       job_description: { required: true },
       post_type: { required: true },
     };
@@ -460,7 +458,7 @@ const EditJobForm = () => {
       } else if (key === "file") {
         if (typeof formData.file === "string" && isUrl(formData.file)) {
           console.log("File is a URL, skipping append");
-        } else {
+        } else if (formData.file) {
           formDataToSend.append("file", formData.file);
         }
       } else if (key === "industry") {
@@ -723,7 +721,6 @@ const EditJobForm = () => {
                         value={formData.contact_email}
                         onChange={(e) => handleChange(e)}
                         error={errMsg.contact_email}
-                        required={true}
                       />
                       <span className="focus-border"></span>
                     </div>
@@ -975,7 +972,6 @@ const EditJobForm = () => {
                         className="file-input"
                         onChange={(e) => handleChange(e)}
                         accept="application/pdf"
-                        required={true}
                       />
                       <p style={{ fontSize: 12, color: "#888", marginTop: 6, marginBottom: 0 }}>
                         <i className="feather-info me-1" style={{ color: "#0091ff" }} />
