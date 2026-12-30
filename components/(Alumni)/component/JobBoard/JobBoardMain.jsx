@@ -40,6 +40,7 @@ const JobBoardMain = () => {
   const [roleList, setRoleList] = useState([]);
   const [locationList, setLocationList] = useState([]);
   const [token, setToken] = useState('');
+  const [tokenChecked, setTokenChecked] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAlumniManager, setIsAlumniManager] = useState(false);
   const [isAlumni, setIsAlumni] = useState(false);
@@ -76,10 +77,8 @@ const JobBoardMain = () => {
 
   useEffect(() => {
     const Token = localStorage.getItem('token');
-    setToken(Token);
-    if (!Token) {
-      router.push('/login');
-    }
+    setToken(Token || '');
+    setTokenChecked(true);
 
     const Admin = localStorage.getItem('isAdmin');
     setIsAdmin(Admin);
@@ -98,7 +97,20 @@ const JobBoardMain = () => {
     // }
   }, []);
 
+  const getAuthHeaders = () =>
+    token ? { Authorization: `Bearer ${token}` } : {};
+
   useEffect(() => {
+    if (!tokenChecked) {
+      return;
+    }
+    if (!token) {
+      GetJobs(1);
+      GetDepartmentList();
+      GetRoleList();
+      getLocation();
+      return;
+    }
     if (token && (isAlumni == 'true' || isFatulty == 'true')) {
       GetJobs(1);
       GetDepartmentList();
@@ -106,7 +118,7 @@ const JobBoardMain = () => {
       getLocation();
       GetMyJobPosts();
     }
-  }, [token, isAlumni, isFatulty]);
+  }, [tokenChecked, token, isAlumni, isFatulty]);
 
   useEffect(() => {
     if (token && (isAdmin == 'true' || isAlumniManager == 'true')) {
@@ -118,7 +130,60 @@ const JobBoardMain = () => {
     }
   }, [token, isAdmin, isAlumniManager]);
 
+  const applyJobListResponse = (response, page, isFiltered = false) => {
+    setListOfPosts(response.data?.results || []);
+    setNormelUserFilter(response.data?.results || []);
+    setAdminDataLists(response.data?.results || []);
+    setFilteredData(response.data?.results || []);
+    setState({
+      total: response.data?.count,
+      next: response.data?.next,
+      currentPage: page,
+      pageLoading: false,
+      isFiltered,
+    });
+  };
+
+  const GetGuestJobs = (page = 1, filterBody = {}, isFiltered = false) => {
+    setState({ pageLoading: true });
+    const params = {
+      page,
+      pagesize: 10,
+      is_approved: true,
+      is_active: true,
+    };
+    if (filterBody.job_title) {
+      params.job_title = filterBody.job_title;
+    }
+    if (filterBody.industry) {
+      params.industry = filterBody.industry;
+    }
+    if (filterBody.role) {
+      params.role = filterBody.role;
+    }
+    if (filterBody.location) {
+      params.location = filterBody.location;
+    }
+    if (filterBody.post_type) {
+      params.post_type = filterBody.post_type;
+    }
+
+    axios
+      .get(`${BaseURL}/retrieve_main_job_post/`, { params })
+      .then((response) => {
+        applyJobListResponse(response, page, isFiltered);
+      })
+      .catch((error) => {
+        console.log('❌error --->', error);
+        setState({ pageLoading: false });
+      });
+  };
+
   const GetJobs = (page = 1) => {
+    if (!token) {
+      GetGuestJobs(page, state.isFiltered ? bodyData() : {}, state.isFiltered);
+      return;
+    }
     setState({ pageLoading: true });
     const params = { page, pagesize: 10 };
     if (isAlumni == 'true') {
@@ -127,20 +192,10 @@ const JobBoardMain = () => {
     axios
       .get(`${BaseURL}/retrieve_job_post/`, {
         params,
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: getAuthHeaders(),
       })
       .then((response) => {
-        setListOfPosts(response.data?.results);
-        setNormelUserFilter(response.data?.results);
-        setState({
-          total: response.data?.count,
-          next: response.data?.next,
-          currentPage: page,
-          pageLoading: false,
-          isFiltered: false,
-        });
+        applyJobListResponse(response, page, false);
       })
       .catch((error) => {
         console.log('❌error --->', error);
@@ -260,6 +315,11 @@ const JobBoardMain = () => {
   const handlePageChange = (pageNumber) => {
     if (state.isFiltered) {
       const body = bodyData();
+      if (!token) {
+        GetGuestJobs(pageNumber, body, true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       if (
         isAlumni == 'true' &&
         isAdmin != 'true' &&
@@ -272,7 +332,7 @@ const JobBoardMain = () => {
         : `${BaseURL}/filter_job/?page=${pageNumber}`;
       setState({ pageLoading: true });
       axios
-        .post(url, body, { headers: { Authorization: `Bearer ${token}` } })
+        .post(url, body, { headers: getAuthHeaders() })
         .then((response) => {
           setAdminDataLists(response.data?.results);
           setFilteredData(response.data?.results);
@@ -545,6 +605,9 @@ const JobBoardMain = () => {
           console.log('❌error --->', error);
           setState({ pageLoading: false });
         });
+    } else if (!token) {
+      setAllUserFilterFinalDataList(formData);
+      GetGuestJobs(1, body, true);
     } else if (isAlumni == 'true' || isFatulty == 'true') {
       const userFilterBody = { ...body };
       if (isAlumni == 'true') {
@@ -552,7 +615,7 @@ const JobBoardMain = () => {
       }
       axios
         .post(`${BaseURL}/filter_job/`, userFilterBody, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: getAuthHeaders(),
         })
         .then((response) => {
           setAllUserFilterFinalDataList(formData);
@@ -588,8 +651,11 @@ const JobBoardMain = () => {
     setFormData(Body);
     setAllUserFilterFinalDataList(Body);
 
+    setState({ isFiltered: false });
     if (isAdmin == 'true' || isAlumniManager == 'true') {
       getJobsAdmin(1);
+    } else if (!token) {
+      GetGuestJobs(1, {}, false);
     } else {
       GetJobs(1);
     }
@@ -692,12 +758,14 @@ const JobBoardMain = () => {
                             }}
                           />
                         </h5>
-                        <Link
-                          className='rbt-btn btn-gradient radius-round sm-btn'
-                          href='/post-a-job'
-                        >
-                          Post New Job
-                        </Link>
+                        {token && (
+                          <Link
+                            className='rbt-btn btn-gradient radius-round sm-btn'
+                            href='/post-a-job'
+                          >
+                            Post New Job
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -889,7 +957,11 @@ const JobBoardMain = () => {
                         <Loader />
                       ) : (
                         <>
-                          <div className='rbt-elements-area bg-color-extra2 mb-5'>
+                          <div
+                            className={`rbt-elements-area bg-color-extra2 ${
+                              token ? 'mb-5' : 'mb-3'
+                            }`}
+                          >
                             <div className='container'>
                               <div className='row p-0'>
                                 <div className='col-lg-12 p-0'>
@@ -928,6 +1000,7 @@ const JobBoardMain = () => {
                             </Link>
                           </div> */}
 
+                              {token && (
                               <div className='rbt-callto-action rbt-cta-default style-2 mb-2'>
                                 <div className='content-wrapper overflow-hidden bg-blue'>
                                   <div className='row gy-5 align-items-end'>
@@ -941,14 +1014,6 @@ const JobBoardMain = () => {
                                               records found
                                             </h5>
                                           )}
-
-                                          {/* {(isAlumni == 'true' ||
-                                            isFatulty == 'true') && (
-                                            <h5 className='mb--5'>
-                                              {listOfPosts.length} records found
-                                            </h5>
-                                          )} */}
-                                          {/* <p className="b3">Create Announcement</p> */}
                                         </div>
                                       </div>
                                     </div>
@@ -967,8 +1032,10 @@ const JobBoardMain = () => {
                                   </div>
                                 </div>
                               </div>
+                              )}
 
-                              {(isAdmin == 'true' ||
+                              {token &&
+                                (isAdmin == 'true' ||
                                 isAlumniManager == 'true') && (
                                 <div className='rbt-dashboard-table table-responsive mobile-table-750 mt-5'>
                                   <table className='rbt-table table table-borderless'>
@@ -979,7 +1046,7 @@ const JobBoardMain = () => {
                                         <th>Role</th>
                                         <th>No.Of Applicants</th>
                                         <th>Posted Date</th>
-                                        <th></th>
+                                        {token && <th></th>}
                                       </tr>
                                     </thead>
                                     <tbody>
@@ -1023,6 +1090,7 @@ const JobBoardMain = () => {
                                             </span>
                                           </td>
 
+                                          {token && (
                                           <td>
                                             <div className='rbt-button-group justify-content-end gap-2'>
                                               {item?.is_active && (
@@ -1143,6 +1211,7 @@ const JobBoardMain = () => {
                                               )}
                                             </div>
                                           </td>
+                                          )}
                                         </tr>
                                       ))}
                                     </tbody>
@@ -1150,7 +1219,9 @@ const JobBoardMain = () => {
                                 </div>
                               )}
 
-                              {( (isAdmin !== 'true' && isAlumni == 'true') || isFatulty == 'true' ) && (
+                              {(!token ||
+                                (isAdmin !== 'true' && isAlumni == 'true') ||
+                                isFatulty == 'true') && (
                                 <div className='rbt-dashboard-table table-responsive mobile-table-750'>
                                   <div className='row g-5 m-0'>
                                     {listOfPosts.length > 0 ? (

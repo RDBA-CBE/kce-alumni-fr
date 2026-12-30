@@ -17,6 +17,7 @@ export const menus = {
         { label: "North America Chapter", href: "/north-america-chapter" },
       ],
     },
+    { label: "Job Board", href: "/job-board" },
     { label: "Alumni Awards", href: "/alumni-awards" },
     { label: "Events", href: "/events" },
     { label: "Gallery", href: "/gallery" },

@@ -1,5 +1,6 @@
 import { BaseURL } from "@/utils/BaseUrl";
 import { capitalizeFLetter, formattedDate } from "@/utils/commonFunction.utils";
+import { Modal } from "antd";
 import axios from "axios";
 import Link from "next/link";
 
@@ -11,37 +12,27 @@ const JobDescription = () => {
   const router = useRouter();
   const [SingleData, setSingleData] = useState({});
   const [token, setToken] = useState("");
-  const [isAlumni, setIsAlumni] = useState(false);
   const [userId, setUserId] = useState("");
+  const [showLoginPopup, setShowLoginPopup] = useState(false);
 
   useEffect(() => {
     const Token = localStorage.getItem("token");
     setToken(Token);
 
-    if (!Token) {
-      router.push("/login");
-    }
-
-    const alumni = localStorage.getItem("isAlumni");
-    setIsAlumni(alumni);
-
     const storedUserId = localStorage.getItem("user_id");
     setUserId(storedUserId || "");
   }, []);
-
-  console.log("isAlumni", isAlumni);
-
-  console.log("token", token);
 
   useEffect(() => {
     SingleDatas(id);
   }, [id]);
   const SingleDatas = (id) => {
+    const storedToken = localStorage.getItem("token");
     axios
       .get(`${BaseURL}/detail_job_post/${id}/`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+        headers: storedToken
+          ? { Authorization: `Bearer ${storedToken}` }
+          : {},
       })
       .then((response) => {
         console.log("✌️response --->", response);
@@ -82,6 +73,16 @@ const JobDescription = () => {
     return `₹${salary}`;
   };
 
+  const applyLink = String(SingleData?.contact_link || "").trim();
+
+  const handleApplyClick = () => {
+    if (token) {
+      router.push(`/apply-job/${id}`);
+      return;
+    }
+    setShowLoginPopup(true);
+  };
+
   return (
     <section className="jd-page container section-pad">
       <div className="row gx-4">
@@ -108,31 +109,26 @@ const JobDescription = () => {
               </div>
 
               <div className="d-flex align-items-start gap-2 jd-action-group">
-                {token &&
-                  (SingleData?.id || SingleData?.job_title) &&
-                  !isJobOwner() &&
-                  (isAlumni == "true" || isAlumni == true) &&
-                  (SingleData.contact_link ? (
-                    <Link
-                      href={SingleData.contact_link}
+                {(SingleData?.id || SingleData?.job_title) && !isJobOwner() && (
+                  applyLink ? (
+                    <a
+                      href={applyLink}
                       target="_blank"
+                      rel="noopener noreferrer"
                       className="rbt-btn btn-gradient radius-round sm-btn"
                     >
                       Apply Now
-                    </Link>
+                    </a>
                   ) : (
-                    <Link
-                      href={`/apply-job/${id}`}
+                    <button
+                      type="button"
                       className="rbt-btn btn-gradient radius-round sm-btn"
+                      onClick={handleApplyClick}
                     >
                       Apply Now
-                    </Link>
-                  ))}
-
-                {/* <button className="btn jd-outline-btn">Save</button> */}
-                {/* <button className="rbt-btn btn-gradient radius-round sm-btn">
-                  Share
-                </button> */}
+                    </button>
+                  )
+                )}
               </div>
             </div>
 
@@ -254,6 +250,35 @@ const JobDescription = () => {
           </div> */}
         </div>
       </div>
+
+      <Modal
+        open={showLoginPopup}
+        onCancel={() => setShowLoginPopup(false)}
+        footer={null}
+        centered
+      >
+        <h5 className="mb-3">Login required</h5>
+        <p className="mb-4">Please login to apply for this job.</p>
+        <div className="d-flex justify-content-end gap-2">
+          <button
+            type="button"
+            className="rbt-btn btn-border-gradient radius-round sm-btn"
+            onClick={() => setShowLoginPopup(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="rbt-btn btn-gradient radius-round sm-btn"
+            onClick={() => {
+              setShowLoginPopup(false);
+              router.push("/login");
+            }}
+          >
+            Login
+          </button>
+        </div>
+      </Modal>
     </section>
   );
 };
