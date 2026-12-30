@@ -231,9 +231,17 @@ const AdminIndustryMain = () => {
 
                         <th>
                           <p className="b3 mb--5">
-                            <Link href={item.website} target="_blank">
-                              {item.website}
-                            </Link>
+                            {item.website ? (
+                              <Link
+                                href={item.website}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {item.website}
+                              </Link>
+                            ) : (
+                              "-"
+                            )}
                           </p>
                         </th>
 

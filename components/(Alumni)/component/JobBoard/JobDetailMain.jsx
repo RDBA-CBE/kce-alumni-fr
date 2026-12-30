@@ -74,6 +74,14 @@ const JobDescription = () => {
     );
   };
 
+  const formatSalary = (salary) => {
+    if (!salary) return "-";
+    if (String(salary).trim().toLowerCase() === "not specified") {
+      return salary;
+    }
+    return `₹${salary}`;
+  };
+
   return (
     <section className="jd-page container section-pad">
       <div className="row gx-4">
@@ -133,7 +141,7 @@ const JobDescription = () => {
               <div className="col-3">
                 <div className="jd-stat-label">Compensation</div>
                 <div className="jd-stat-value">
-                  ₹{SingleData.salary_package}
+                  {formatSalary(SingleData.salary_package)}
                 </div>
               </div>
 
@@ -152,20 +160,23 @@ const JobDescription = () => {
               <div className="col-3">
                 <div className="jd-stat-label">Application ends on</div>
                 <div className="jd-stat-value">
-                  {formattedDate(SingleData.posted_on)}
+                  {SingleData.dead_line?formattedDate(SingleData.dead_line):"-"}
                 </div>
               </div>
             </div>
 
             {/* Tags */}
-            <div className="jd-tags mt-3 ">
-              {SingleData.skills?.map((t) => (
-                <span className="jd-tag" key={t}>
-                  {t?.trim?.().toLowerCase() === "others"
-                    ? SingleData.other_skill || t
-                    : t}
-                </span>
-              ))}
+            <div className="mt-3">
+              <h4 className="jd-section-title">Skills</h4>
+              <div className="jd-tags">
+                {SingleData.skills?.map((t) => (
+                  <span className="jd-tag" key={t}>
+                    {t?.trim?.().toLowerCase() === "others"
+                      ? SingleData.other_skill || t
+                      : t}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -232,7 +243,7 @@ const JobDescription = () => {
             </div>
           </div>
 
-          <div className="jd-side-card mb-4 rbt-shadow-box">
+          {/* <div className="jd-side-card mb-4 rbt-shadow-box">
             <div className="jd-side-title">Recruiter Notes</div>
             <div className="jd-side-text">
               We encourage all applicants to highlight their skills, strengths,
@@ -240,7 +251,7 @@ const JobDescription = () => {
               years of experience, share examples of your work, projects, or
               learning journey.
             </div>
-          </div>
+          </div> */}
         </div>
       </div>
     </section>

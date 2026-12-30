@@ -440,7 +440,9 @@ textarea {
   background: #f4f7f7 !important;
 }
 
-.css-1xqkn6g-control {
+.css-1xqkn6g-control,
+.form-dd [class$="-control"],
+.react-select [class$="-control"] {
   background: #f4f7f7 !important;
 }
 
@@ -576,16 +578,51 @@ select {
 // 	overflow-x: hidden !important;
 // }
 
-.form-dd .css-1xqkn6g-control {
+.form-dd .css-1xqkn6g-control,
+.form-dd [class$="-control"] {
   border: none;
   border-bottom: 1px solid gray;
-  height: 40px;
+  min-height: 40px;
+  height: auto !important;
+  padding: 0;
+  background: #f4f7f7 !important;
+}
+
+.form-dd.is-multi [class$="-control"] {
+  align-items: flex-start;
+}
+
+.form-dd.is-multi [class*="-ValueContainer"] {
+  flex-wrap: wrap;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.form-dd .css-19bb58m,
+.form-dd [class*="-Input"],
+.react-select [class*="-Input"] {
+  margin: 0;
   padding: 0;
 }
 
-.form-dd .css-19bb58m {
-  margin: 0;
-  padding: 0;
+.form-dd input,
+.form-dd input[type="text"],
+.react-select input,
+.react-select input[type="text"] {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  line-height: inherit !important;
+  caret-color: transparent;
+}
+
+.form-dd [class*="-ValueContainer"]:not(:has([class*="-singleValue"])):not(:has([class*="-placeholder"])) input,
+.react-select [class*="-ValueContainer"]:not(:has([class*="-singleValue"])):not(:has([class*="-placeholder"])) input {
+  caret-color: auto;
 }
 
 .form-dd .css-5736gi-menu {
@@ -597,14 +634,20 @@ select {
   // color: black;
 }
 
-.form-dd .css-1oceoso-placeholder {
+.form-dd .css-1oceoso-placeholder,
+.form-dd [class*="-placeholder"],
+.form-dd [class*="-singleValue"] {
   grid-area: 1 / 1 / 2 / 3;
   color: gray !important;
-  margin-left: 0 !important;
+  margin-left: 2px !important;
   margin-right: 2px;
   box-sizing: border-box;
   font-size: 16px !important;
   font-weight: 400;
+}
+
+.form-dd [class*="-singleValue"] {
+  color: #000 !important;
 }
 
 .form-grid {
@@ -615,6 +658,7 @@ select {
 
 .form-group {
   width: 100%;
+  overflow: visible;
 }
 
 .form-submit-group {
@@ -665,7 +709,7 @@ select {
 
   line-height: 1.5;
 
-  background-color: #fff;
+  background-color: #f4f7f7;
 
   background-repeat: no-repeat;
   background-position: right 0rem center;
@@ -682,6 +726,7 @@ select {
 .form-wrapper select {
   border-bottom: 1px solid gray !important;
   border-radius: 0 !important;
+  background-color: #f4f7f7 !important;
 }
 
 // .member-dd .css-1xqkn6g-control{
