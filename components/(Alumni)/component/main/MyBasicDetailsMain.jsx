@@ -198,6 +198,8 @@ const MyBasicDetailsMain = () => {
     
 
     const validationRules = {
+      first_name: { required: true },
+      last_name: { required: true },
       salutation: { required: true },
       dob: { required: false },
       gender: { required: true },
@@ -211,8 +213,8 @@ const MyBasicDetailsMain = () => {
     if (!isValid) return;
 
     const body = {
-      first_name: formData.first_name,
-      last_name: formData.last_name,
+      first_name: formData.first_name?.trim(),
+      last_name: formData.last_name?.trim(),
       salutation: formData.salutation,
       dob: formData.dob,
       gender: formData.gender,
@@ -358,7 +360,7 @@ const MyBasicDetailsMain = () => {
                                       onChange={handleChange}
                                       error={errMsg.first_name}
                                       // className="applicant-input"
-                                      required={false}
+                                      required={true}
                                     />
                                     <span className="focus-border"></span>
                                   </div>
@@ -371,7 +373,7 @@ const MyBasicDetailsMain = () => {
                                       onChange={handleChange}
                                       error={errMsg.last_name}
                                       // className="applicant-input"
-                                      required={false}
+                                      required={true}
                                     />
                                     <span className="focus-border"></span>
                                   </div>

@@ -342,7 +342,10 @@ const MyProfileEducationMain = () => {
   };
 
   const showDeleteConfirm = (department) => {
-    console.log("✌️department --->", department);
+    if ((getMemberEducation?.length || 0) <= 1) {
+      message.warning("At least one education detail is required.");
+      return;
+    }
 
     confirm({
       title: "Delete this Education Details?",
@@ -550,7 +553,21 @@ const MyProfileEducationMain = () => {
                                               onClick={() =>
                                                 showDeleteConfirm(edu)
                                               }
-                                              title="Active"
+                                              title={
+                                                getMemberEducation?.length <= 1
+                                                  ? "At least one education detail is required"
+                                                  : "Delete"
+                                              }
+                                              style={{
+                                                opacity:
+                                                  getMemberEducation?.length <= 1
+                                                    ? 0.5
+                                                    : 1,
+                                                cursor:
+                                                  getMemberEducation?.length <= 1
+                                                    ? "not-allowed"
+                                                    : "pointer",
+                                              }}
                                             >
                                               <i
                                                 className="feather-trash pl--0 text-white "

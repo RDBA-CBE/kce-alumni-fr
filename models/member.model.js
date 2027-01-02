@@ -1,6 +1,6 @@
 import { instance } from "@/utils/axios.utils";
 
-import { modelError } from "@/utils/commonFunction.utils";
+import { modelError, syncModuleFlags } from "@/utils/commonFunction.utils";
 
 const buildMembersQuery = (page, query = {}) => {
   let url = `page=${page}&pagesize=12&approved=true&is_active=true`;
@@ -54,6 +54,18 @@ const member = {
         });
     });
     return promise;
+  },
+
+  syncModules: async (memberId) => {
+    if (!memberId) return null;
+    try {
+      const res = await member.memberData(memberId);
+      syncModuleFlags(res?.modules || res?.member_data?.modules);
+      return res;
+    } catch (error) {
+      console.log("syncModules error --->", error);
+      return null;
+    }
   },
 
   pendingMember: (page) => {

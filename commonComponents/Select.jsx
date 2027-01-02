@@ -21,6 +21,7 @@ const CustomSelect = (props) => {
     menuPlacement = "auto",
     menuPortalTarget,
     maxMenuHeight = 250,
+    menuShouldBlockScroll = false,
     othersValue,
     onOthersChange,
     othersError,
@@ -118,7 +119,7 @@ const CustomSelect = (props) => {
           menuPosition={menuPosition}
           menuPortalTarget={portalTarget}
           maxMenuHeight={maxMenuHeight}
-          menuShouldBlockScroll={true}
+          menuShouldBlockScroll={menuShouldBlockScroll}
           styles={customStyles}
           onMenuOpen={() => menuOpen && menuOpen(true)}
           onMenuClose={() => menuOpen && menuOpen(false)}

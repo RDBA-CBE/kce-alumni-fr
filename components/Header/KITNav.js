@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { menus } from "@/utils/constant.utils";
-import { useSetState } from "@/utils/commonFunction.utils";
+import { getUserMenus, useSetState } from "@/utils/commonFunction.utils";
 
 const KITNav = () => {
   const [activeMenuItem, setActiveMenuItem] = useState(null);
@@ -16,57 +16,14 @@ const KITNav = () => {
     setActiveMenuItem(activeMenuItem === item ? null : item);
   };
 
-  const [token, setToken] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isAlumniManager, setIsAlumniManager] = useState(false);
-  const [isFaculty, setIsFaculty] = useState(false);
-  const [isAlumni, setIsAlumni] = useState(false);
-  const [member_id, setIsmemberId] = useState("");
-
-
   const [state, setState] = useSetState({
     menuList: menus,
     userMenu: [],
   });
 
   useEffect(() => {
-    const Token = localStorage.getItem("token");
-    setToken(Token);
-
-    setIsAdmin(localStorage.getItem("isAdmin") === "true");
-    setIsAlumniManager(localStorage.getItem("isAlumniManager") === "true");
-    setIsFaculty(localStorage.getItem("isFaculty") === "true");
-    setIsAlumni(localStorage.getItem("isAlumni") === "true");
-    const memberId = localStorage.getItem("member_id")
-    setIsmemberId(memberId)
-  }, []);
-
-  
-
-  useEffect(() => {
-    const { admin, alumniManager, alumni, faculty, user, guest } =
-      state?.menuList || {};
-
-    if (token && isAdmin) {
-      console.log("isAdmin");
-      setState({ userMenu: admin });
-    } else if (token && isAlumniManager) {
-      console.log("isAlumniManager");
-      setState({ userMenu: alumniManager });
-    } else if (token && isAlumni) {
-      console.log("isAlumni");
-      setState({ userMenu: alumni });
-    } else if (token && isFaculty) {
-      console.log("isFaculty");
-      setState({ userMenu: faculty });
-    } else if (token) {
-      console.log("token");
-      setState({ userMenu: user });
-    } else {
-      console.log("guest");
-      setState({ userMenu: guest });
-    }
-  }, [token, isAdmin, isAlumniManager, isAlumni, isFaculty, state.menuList]);
+    setState({ userMenu: getUserMenus(state?.menuList) });
+  }, [pathname, state.menuList]);
 
   return (
     <nav className="mainmenu-nav">

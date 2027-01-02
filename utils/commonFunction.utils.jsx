@@ -362,3 +362,50 @@ export const TruncatedContent = (content, length) => {
     ? content.substring(0, length) + "..."
     : content;
 };
+
+export const getUserMenus = (menuList = {}) => {
+  if (typeof window === "undefined") return [];
+  const {
+    admin = [],
+    alumniManager = [],
+    alumni = [],
+    faculty = [],
+    user = [],
+    guest = [],
+  } = menuList;
+
+  const token = localStorage.getItem("token");
+  const isAdmin = localStorage.getItem("isAdmin") === "true";
+  const isAlumniManager = localStorage.getItem("isAlumniManager") === "true";
+  const isFaculty = localStorage.getItem("isFaculty") === "true";
+  const isAlumni = localStorage.getItem("isAlumni") === "true";
+  const isAlumniProfile = localStorage.getItem("isAlumniProfile") === "true";
+  const isAlumniEducation =
+    localStorage.getItem("isAlumniEducation") === "true";
+
+  if (token && isAdmin) return admin;
+  if (token && isAlumniManager) return alumniManager;
+  if (token && isAlumni) {
+    return isAlumniProfile && isAlumniEducation ? alumni : [];
+  }
+  if (token && isFaculty) return faculty;
+  if (token) return user;
+  return guest;
+};
+
+export const syncModuleFlags = (modules) => {
+  if (typeof window === "undefined" || !modules) return;
+  const moduleMap = {
+    module1: "isAlumniProfile",
+    module2: "isAlumniEducation",
+    module3: "isAlumniExperience",
+    module4: "isAlumniContact",
+    milestone: "isMilestone",
+  };
+
+  Object.entries(moduleMap).forEach(([moduleKey, storageKey]) => {
+    if (modules[moduleKey] === true || modules[moduleKey] === "true") {
+      localStorage.setItem(storageKey, "true");
+    }
+  });
+};

@@ -267,6 +267,7 @@ const ProfileExperienceMain = () => {
                 type: "success",
                 content: res.data.message,
             });
+            await Models.member.syncModules(memberId);
             setState({ btnLoading: false });
 
             setFormData({

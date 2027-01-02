@@ -54,7 +54,8 @@ const ProfileEducationMain = () => {
   });
 
   useEffect(() => {
-    const MemberId = localStorage.getItem("member_id");
+    const MemberId =
+      localStorage.getItem("member_id") || localStorage.getItem("memberId");
     setMemberId(MemberId);
   }, []);
 
@@ -165,24 +166,14 @@ const ProfileEducationMain = () => {
     if (value) setErrMsg((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const saveSelectedSkill = async () => {
+    if (!formData.skills?.value) return true;
 
-    const validationRules = {
-      skills: {
-        required: true,
-      },
-    };
-
-    const isValid = validateForm(formData, validationRules, setErrMsg);
-    console.log("formData", formData);
-
-    if (!isValid) return;
     const isOthersSkill =
       formData.skills?.label?.trim().toLowerCase() === "others";
     if (isOthersSkill && !formData.other_skill?.trim()) {
       setErrMsg((prev) => ({ ...prev, other_skill: "Enter This Field" }));
-      return;
+      return false;
     }
 
     const body = {
@@ -191,41 +182,37 @@ const ProfileEducationMain = () => {
       other_skill: isOthersSkill ? formData.other_skill : "",
     };
 
-    console.log("body", body);
-
     try {
       const res = await axios.post(`${BaseURL}/create_member_skill/`, body, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
       });
-      console.log("res :", res);
 
-      messageApi.open({
-        type: "success",
-        content: res.data.message,
-      });
+      if (res?.data?.message) {
+        messageApi.open({
+          type: "success",
+          content: res.data.message,
+        });
+      }
       getMemberSkills();
       return true;
     } catch (error) {
-      if (error.response && error.response.data) {
-        messageApi.open({
-          type: "error",
-          content: error.response.data.message,
-        });
-      }
-      // console.log("error :", error);
-      // messageApi.open({
-      //   type: "error",
-      //   content: error.response.data.message,
-      // });
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "Failed to save skill. Please try again.";
+      messageApi.open({
+        type: "error",
+        content: errorMessage,
+      });
       return false;
     }
   };
 
   const handleEducationSubmit = async (e) => {
     e.preventDefault();
-    console?.log("formDdata:", formData);
 
     const validationRules = {
       institute: {
@@ -237,15 +224,21 @@ const ProfileEducationMain = () => {
       start_year: {
         required: true,
       },
+      ...(memberSkills?.length === 0 ? { skills: { required: true } } : {}),
     };
 
     const isValid = validateForm(formData, validationRules, setErrMsg);
     if (!isValid) return;
+
     const isOthersSkill =
       formData.skills?.label?.trim().toLowerCase() === "others";
     const isOthersLocation =
       formData.location?.label?.trim().toLowerCase() === "others";
-    if (isOthersSkill && !formData.other_skills?.trim()) {
+    if (
+      formData.skills?.value &&
+      isOthersSkill &&
+      !(formData.other_skills?.trim() || formData.other_skill?.trim())
+    ) {
       setErrMsg((prev) => ({ ...prev, other_skill: "Enter This Field" }));
       return;
     }
@@ -256,11 +249,13 @@ const ProfileEducationMain = () => {
 
     const body = {
       member: memberId,
-      institute: formData.institute.value,
+      institute: formData.institute?.value,
       degree: formData.degree,
       location: formData.location?.value || null,
       start_year: formData.start_year,
-      end_year: formData.end_year,
+      end_year: formData.is_currently_pursuing
+        ? null
+        : formData.end_year || null,
       is_currently_pursuing: formData.is_currently_pursuing,
       other_skills: isOthersSkill
         ? formData.other_skills || formData.other_skill
@@ -268,11 +263,12 @@ const ProfileEducationMain = () => {
       other_location: isOthersLocation ? formData.other_location : "",
     };
 
-    const skillSaved = await handleSubmit(e);
-    if (!skillSaved) return;
-
     try {
       setState({ btnLoading: true });
+
+      const skillSaved = await saveSelectedSkill();
+      if (!skillSaved) return;
+
       const res = await axios.post(
         `${BaseURL}/create_member_education/`,
         body,
@@ -285,9 +281,10 @@ const ProfileEducationMain = () => {
 
       messageApi.open({
         type: "success",
-        content: res.data.message,
+        content: res?.data?.message || "Education details saved successfully!",
       });
-      setState({ btnLoading: false });
+
+      await Models.member.syncModules(memberId);
 
       setFormData({
         skills: "",
@@ -305,11 +302,17 @@ const ProfileEducationMain = () => {
       router.push("/profile-experience");
     } catch (error) {
       console.log("error :", error);
-      setState({ btnLoading: false });
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "An error occurred. Please try again.";
       messageApi.open({
         type: "error",
-        content: error.response.data.message,
+        content: errorMessage,
       });
+    } finally {
+      setState({ btnLoading: false });
     }
   };
 
@@ -343,8 +346,8 @@ const ProfileEducationMain = () => {
         setInstitute([...institute, ...InstitutionOption]);
 
         setState({
-          curreninstitutionPage: state.curreninstitutionPage + 1,
-          hasinstitutionLoadMore: res.next,
+          currenInstitutionPage: state.currenInstitutionPage + 1,
+          hasInstitutionLoadMore: res.next,
         });
       } else {
         setInstitute(institute);
@@ -374,6 +377,22 @@ const ProfileEducationMain = () => {
       console.log("error: ", error);
     }
   };
+
+  const isOthersSkill =
+    formData.skills?.label?.trim().toLowerCase() === "others";
+  const isOthersLocation =
+    formData.location?.label?.trim().toLowerCase() === "others";
+
+  const canGoNext = Boolean(
+    (formData.institute?.value || formData.institute) &&
+      String(formData.degree || "").trim() &&
+      String(formData.start_year || "").trim() &&
+      (memberSkills?.length > 0 || formData.skills?.value) &&
+      (!isOthersSkill ||
+        formData.other_skills?.trim() ||
+        formData.other_skill?.trim()) &&
+      (!isOthersLocation || formData.other_location?.trim())
+  );
 
   const stepsData = [
     { label: "Profile Photo", icon: "feather-image", className: "active" },
@@ -443,9 +462,9 @@ const ProfileEducationMain = () => {
                               style={{ fontSize: "14px" }}
                             >
                               Please add details of your highest level of qualification. If you have already submitted the details earlier, please add second highest educational qualification details. <br /> <br />
-                              You may <Link href={"/profile-experience"}>
+                              {/* You may <Link href={"/profile-experience"}>
                               skip this step if not applicable.
-                              </Link> 
+                              </Link>  */}
                             </div>
                           </h4>
 
@@ -588,7 +607,7 @@ const ProfileEducationMain = () => {
                                   options={skills}
                                   value={formData.skills}
                                   // isMulti={true}
-                                  required
+                                  required={!memberSkills?.length}
                                   loadMore={() => skillListLoadMore()}
                                   othersValue={formData.other_skill}
                                   onOthersChange={(value) => {
@@ -626,9 +645,6 @@ const ProfileEducationMain = () => {
                             <div className="form-submit-group d-flex justify-content-between flex-wrap">
                               <div className="d-flex justify-content-between">
                                 <Link
-                                  name="submit"
-                                  type="button"
-                                  id="submit"
                                   href="/profile-photograph"
                                   className="rbt-btn btn-md btn-gradient hover-icon-reverse "
                                 >
@@ -664,16 +680,18 @@ const ProfileEducationMain = () => {
 
                               </div>
 
-                              <div className="rbt-card-bottom">
-                                <a
-                                  className="rbt-btn-link color-primary"
-                                  href="/profile-experience"
-                                >
-                                  {" "}
-                                  Skip & Go to Next Step
-                                  <i className="feather-arrow-right"></i>
-                                </a>
-                              </div>
+                              {canGoNext && (
+                                <div className="rbt-card-bottom">
+                                  <Link
+                                    className="rbt-btn-link color-primary"
+                                    href="/profile-experience"
+                                  >
+                                    {" "}
+                                    Go to Next Step
+                                    <i className="feather-arrow-right"></i>
+                                  </Link>
+                                </div>
+                              )}
                             </div>
                           </form>
                         </div>

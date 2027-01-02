@@ -184,7 +184,7 @@ const userInfo = (props) => {
               }}
             >
               <button
-                className="rbt-btn btn-md btn-gradient radius-round sm-btn w-50  "
+                className="rbt-btn btn-md btn-gradient radius-round sm-btn w-100 "
                 type="submit"
                 disabled={state.btnLoading}
               >
@@ -194,13 +194,13 @@ const userInfo = (props) => {
                   "Submit"
                 )}
               </button>
-              <button
+              {/* <button
                 className="rbt-btn btn-md btn-gradient radius-round sm-btn w-50  "
                 onClick={() => router.push("/login")}
                 type="button"
               >
                 Login
-              </button>
+              </button> */}
             </div>
           </form>
         </div>

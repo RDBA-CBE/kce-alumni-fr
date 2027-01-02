@@ -125,6 +125,7 @@ const ProfileMilestoneMain = () => {
                 type: "success",
                 content: res.data.message,
             });
+            await Models.member.syncModules(memberId);
             setBtnLoading(false);
 
             setFormData({

@@ -8,6 +8,7 @@ import { memberType, registeredMember } from "@/utils/constant.utils";
 import Models from "@/imports/models.import";
 import {
   objIsEmpty,
+  syncModuleFlags,
   useSetState,
   validateForm,
 } from "@/utils/commonFunction.utils";
@@ -22,12 +23,18 @@ import { BaseURL } from "@/utils/BaseUrl";
 
 const ProfilePhotographMain = () => {
   const router = useRouter();
-  const [formData, setFormData] = useState({ profile_picture: null });
+  const [formData, setFormData] = useState({
+    profile_picture: null,
+    first_name: "",
+    last_name: "",
+    mobile_no: "",
+  });
   const [previewImage, setPreviewImage] = useState(null);
   const [errMsg, setErrMsg] = useState({});
   const [messageApi, contextHolder] = message.useMessage();
   const [memberId, setMemberId] = useState(null);
   const [token, setToken] = useState(null);
+  const [btnLoading, setBtnLoading] = useState(false);
 
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -37,9 +44,10 @@ const ProfilePhotographMain = () => {
   }, []);
 
   useEffect(() => {
-    const MemberId = localStorage.getItem("member_id");
+    const MemberId =
+      localStorage.getItem("member_id") || localStorage.getItem("memberId");
     setMemberId(MemberId);
-  }, [memberId]);
+  }, []);
 
   // useEffect(() => {
   //   const AlumniPhotograph = localStorage.getItem("isAlumniProfile");
@@ -50,12 +58,32 @@ const ProfilePhotographMain = () => {
   // }, []);
 
   useEffect(() => {
-    if (token && memberId !== null) {
+    if (token && memberId) {
       ProfileImageGet();
+      getMemberData();
     }
   }, [memberId, token]);
 
   console.log("memberId :", memberId);
+
+  const getMemberData = async () => {
+    try {
+      const res = await Models.member.memberData(memberId);
+      syncModuleFlags(res?.modules || res?.member_data?.modules);
+      const member = res?.member_data;
+      setFormData((prev) => ({
+        ...prev,
+        first_name: member?.first_name || "",
+        last_name: member?.last_name || "",
+        mobile_no:
+          member?.mobile_no !== null && member?.mobile_no !== undefined
+            ? String(member.mobile_no)
+            : "",
+      }));
+    } catch (error) {
+      console.log("error :", error);
+    }
+  };
 
   const ProfileImageGet = async () => {
     try {
@@ -65,9 +93,10 @@ const ProfilePhotographMain = () => {
         },
       });
       console.log("res :", res);
-      setFormData({
-        profile_picture: res?.data?.profile_picture,
-      });
+      setFormData((prev) => ({
+        ...prev,
+        profile_picture: res?.data?.profile_picture || prev.profile_picture,
+      }));
       setPreviewImage(res?.data?.profile_picture);
     } catch (error) {
       console.log("error :", error);
@@ -75,31 +104,45 @@ const ProfilePhotographMain = () => {
   };
 
   const handleChange = (e) => {
-    const { name, files } = e.target;
+    const { name, type, files } = e.target;
 
-    if (files[0]) {
-      const file = files[0];
-      const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
-      const fileSizeInMB = file.size / (1024 * 1024); // Convert size to MB
+    if (type === "file") {
+      if (files[0]) {
+        const file = files[0];
+        const allowedTypes = ["image/png", "image/jpeg", "image/jpg"];
+        const fileSizeInMB = file.size / (1024 * 1024); // Convert size to MB
 
-      if (!allowedTypes.includes(file.type)) {
-        message.error("Only PNG, JPEG, JPG files are allowed.");
-        e.target.value = ""; // Clear input
-        return;
-      } else if (fileSizeInMB > 2) {
-        message.error("Max file size of 2MB is allowed.");
-        e.target.value = ""; // Clear input
-        return;
+        if (!allowedTypes.includes(file.type)) {
+          message.error("Only PNG, JPEG, JPG files are allowed.");
+          e.target.value = ""; // Clear input
+          return;
+        } else if (fileSizeInMB > 2) {
+          message.error("Max file size of 2MB is allowed.");
+          e.target.value = ""; // Clear input
+          return;
+        }
+
+        // Create a preview URL for the uploaded image
+        setPreviewImage(URL.createObjectURL(file));
       }
 
-      // Create a preview URL for the uploaded image
-      setPreviewImage(URL.createObjectURL(file));
+      setFormData((prevState) => ({
+        ...prevState,
+        [name]: files[0],
+      }));
+    } else {
+      const value =
+        name === "mobile_no"
+          ? e.target.value.replace(/\D/g, "").slice(0, 10)
+          : e.target.value;
+
+      setFormData((prevState) => ({
+        ...prevState,
+        [name]: value,
+      }));
     }
 
-    setFormData((prevState) => ({
-      ...prevState,
-      [name]: files[0],
-    }));
+    setErrMsg((prev) => ({ ...prev, [name]: "" }));
   };
 
   const handleSubmit = async (e) => {
@@ -107,48 +150,77 @@ const ProfilePhotographMain = () => {
 
     const validationRules = {
       profile_picture: { required: true },
+      first_name: { required: true },
+      last_name: { required: true },
+      mobile_no: {
+        required: true,
+        custom: (val) => /^\d{10}$/.test(String(val || "").trim()),
+        customMessage: "Enter a valid 10-digit mobile number",
+      },
     };
 
     const isValid = validateForm(formData, validationRules, setErrMsg);
     if (!isValid) return;
 
-    const formDataToSubmit = new FormData();
-    formDataToSubmit.append("profile_picture", formData.profile_picture);
-
     try {
-      const response = await axios.post(
-        `${BaseURL}/profile_picture/${memberId}/`,
-        formDataToSubmit,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-      console.log("response :", response);
+      setBtnLoading(true);
+
+      const memberBody = {
+        first_name: formData.first_name.trim(),
+        last_name: formData.last_name.trim(),
+        mobile_no: String(formData.mobile_no).trim(),
+      };
+      await Models.member.updateMemberData(memberId, memberBody);
+
+      if (formData.profile_picture instanceof File) {
+        const formDataToSubmit = new FormData();
+        formDataToSubmit.append("profile_picture", formData.profile_picture);
+
+        const response = await axios.post(
+          `${BaseURL}/profile_picture/${memberId}/`,
+          formDataToSubmit,
+          {
+            headers: {
+              "Content-Type": "multipart/form-data",
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          }
+        );
+        console.log("response :", response);
+      }
 
       messageApi.open({
         type: "success",
-        content: "Profile picture uploaded successfully!",
+        content: "Profile details saved successfully!",
       });
-      ProfileImageGet();
+      await Promise.all([ProfileImageGet(), getMemberData()]);
 
-      // Clear form data
-      setFormData({ profile_picture: null });
-      setPreviewImage(null);
       router.push("/profile-education");
-      // setTimeout(() => {
-      //   router.push("/next-step"); // Redirect after successful upload
-      // }, 1000);
     } catch (error) {
+      const errorMessage =
+        error?.data?.error ||
+        error?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "An error occurred. Please try again.";
       messageApi.open({
         type: "error",
         content:
-          error.response?.data?.error || "An error occurred. Please try again.",
+          typeof errorMessage === "string"
+            ? errorMessage
+            : "An error occurred. Please try again.",
       });
+    } finally {
+      setBtnLoading(false);
     }
   };
+
+  const canGoNext = Boolean(
+    formData.profile_picture &&
+      String(formData.first_name || "").trim() &&
+      String(formData.last_name || "").trim() &&
+      /^\d{10}$/.test(String(formData.mobile_no || "").trim())
+  );
 
   const stepsData = [
     { label: "Profile Photo", icon: "feather-image", className: "active" },
@@ -287,6 +359,50 @@ const ProfilePhotographMain = () => {
                               </div>
                             </div>
 
+                            <div className="form-grid mt-4">
+                              <div>
+                                <FormField
+                                  label="First Name"
+                                  type="text"
+                                  name="first_name"
+                                  placeholder="First Name"
+                                  value={formData.first_name}
+                                  onChange={handleChange}
+                                  error={errMsg.first_name}
+                                  required={true}
+                                />
+                                <span className="focus-border"></span>
+                              </div>
+
+                              <div>
+                                <FormField
+                                  label="Last Name"
+                                  type="text"
+                                  name="last_name"
+                                  placeholder="Last Name"
+                                  value={formData.last_name}
+                                  onChange={handleChange}
+                                  error={errMsg.last_name}
+                                  required={true}
+                                />
+                                <span className="focus-border"></span>
+                              </div>
+
+                              <div>
+                                <FormField
+                                  label="Mobile Number"
+                                  type="tel"
+                                  name="mobile_no"
+                                  placeholder="Mobile Number"
+                                  value={formData.mobile_no}
+                                  onChange={handleChange}
+                                  error={errMsg.mobile_no}
+                                  required={true}
+                                />
+                                <span className="focus-border"></span>
+                              </div>
+                            </div>
+
                             <div className="form-submit-group d-flex justify-content-between flex-wrap">
                               <div >
                                 
@@ -295,7 +411,10 @@ const ProfilePhotographMain = () => {
                                   name="submit"
                                   type="submit"
                                   id="submit"
-                                  className="rbt-btn btn-md btn-gradient hover-icon-reverse ms-2"
+                                  disabled={btnLoading}
+                                  className={`rbt-btn btn-md btn-gradient hover-icon-reverse ms-2 ${
+                                    btnLoading ? "loading" : ""
+                                  }`}
                                 >
                                   <span className="icon-reverse-wrapper">
                                     <span className="btn-text">
@@ -311,16 +430,18 @@ const ProfilePhotographMain = () => {
                                 </button>
                               </div>
 
-                              <div className="rbt-card-bottom">
-                                <a
-                                  className="rbt-btn-link color-primary"
-                                  href="/profile-education"
-                                >
-                                  {" "}
-                                  Skip & Go to Next Step
-                                  <i className="feather-arrow-right"></i>
-                                </a>
-                              </div>
+                              {canGoNext && (
+                                <div className="rbt-card-bottom">
+                                  <Link
+                                    className="rbt-btn-link color-primary"
+                                    href="/profile-education"
+                                  >
+                                    {" "}
+                                    Go to Next Step
+                                    <i className="feather-arrow-right"></i>
+                                  </Link>
+                                </div>
+                              )}
                             </div>
                           </form>
                         </div>

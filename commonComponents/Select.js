@@ -21,6 +21,7 @@ const CustomSelect = (props) => {
     menuPlacement = "auto",
     menuPortalTarget,
     maxMenuHeight = 250,
+    menuShouldBlockScroll = false,
   } = props;
   const portalTarget =
     menuPortalTarget !== undefined
@@ -96,7 +97,7 @@ const CustomSelect = (props) => {
             error ? "border-red-500" : ""
           } ${isMulti ? "is-multi" : ""}`}
           onMenuScrollToBottom={handleLoadMore}
-          menuShouldBlockScroll={true}
+          menuShouldBlockScroll={menuShouldBlockScroll}
         />
         {error && (
           <p

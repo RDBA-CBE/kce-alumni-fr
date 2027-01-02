@@ -189,6 +189,7 @@ const ProfileAlumniMain = () => {
                 type: "success",
                 content: res.data.message,
             });
+            await Models.member.syncModules(memberId);
             setState({ btnLoading: false });
 
             getDetails();
